@@ -1,8 +1,8 @@
 use crate::features::task_events::{get_task_ownership_info, get_task_info};
-use super::model::{PubEventInvitee, EventInvitee};
+use super::model::{PubEventInvitee, MyEventInvite, EventInvitee};
 use crate::errors::{ServiceResult, ServiceError};
 use crate::features::users::SessionUser;
-use super::dto::PubInviteResponseDto;
+use super::dto::{MyInvitesDto, PubInviteResponseDto};
 use crate::messaging::rabbitmq;
 use crate::state::AppState;
 use super::repository;
@@ -259,4 +259,12 @@ pub async fn respond_to_invite(state: &AppState, event_info: &EventInvitee, resp
     // TODO: Send a reply notification back to the task owner (e.g., via email) about the invitee's response
 
     Ok(())
+}
+
+
+/// List the events the session user is invited to
+pub async fn list_my_invites(state: &AppState, session_user: &SessionUser, range: &MyInvitesDto) -> ServiceResult<Vec<MyEventInvite>> {
+    let result = repository::list_my_invites(&state.pg_pool, &session_user.user_id, &session_user.email, range).await?;
+
+    Ok(result)
 }
