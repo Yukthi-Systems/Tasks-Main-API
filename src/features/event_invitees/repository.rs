@@ -1,6 +1,6 @@
-use super::model::{EventInvitee, PubEventInvitee};
+use super::model::{EventInvitee, MyEventInvite, PubEventInvitee};
 use deadpool_postgres::Pool as PgPool;
-use super::dto::PubInviteResponseDto;
+use super::dto::{MyInvitesDto, PubInviteResponseDto};
 use crate::errors::PgResult;
 use uuid::Uuid;
 
@@ -103,4 +103,39 @@ pub async fn update_invite_response(db_pool: &PgPool, validation_code: &Uuid, re
         .await?;
 
     Ok(result)
+}
+
+
+/// Events the user is invited to within the date range, except the ones they own
+pub async fn list_my_invites(db_pool: &PgPool, user_id: &Uuid, email: &str, range: &MyInvitesDto) -> PgResult<Vec<MyEventInvite>> {
+    let client = db_pool.get().await?;
+
+    let rows = client
+        .query(
+            r#"
+            SELECT
+                t.task_id,
+                t.title,
+                t.description,
+                t.task_status::TEXT AS task_status,
+                t.start_at,
+                t.end_at,
+                owner.email AS organizer_email,
+                ei.response_status,
+                ei.response_info,
+                ei.invited_at
+            FROM event_invites ei
+            JOIN tasks t ON t.task_id = ei.task_id
+            JOIN users owner ON owner.user_id = t.owner_id
+            WHERE LOWER(ei.invitee_email) = LOWER($1)
+              AND t.owner_id <> $2
+              AND t.start_at <= $4
+              AND t.end_at >= $3
+            ORDER BY t.start_at ASC, t.task_id ASC
+            "#,
+            &[&email, user_id, &range.start_at, &range.end_at],
+        )
+        .await?;
+
+    Ok(MyEventInvite::from_rows(rows))
 }

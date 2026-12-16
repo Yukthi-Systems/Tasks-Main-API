@@ -42,3 +42,21 @@ pub struct PubEventInvitee {
 
     pub invited_at: ChronoUtc,
 }
+
+
+/// An event the session user is invited to
+#[derive(RowFrom, Serialize)]
+pub struct MyEventInvite {
+    pub task_id: i64,
+    pub title: String,
+    pub description: Option<String>,
+    pub task_status: String,
+    pub start_at: ChronoUtc,
+    pub end_at: ChronoUtc,
+    pub organizer_email: String,
+
+    pub response_status: InviteResponseStatus,
+    pub response_info: JsonValue,
+
+    pub invited_at: ChronoUtc,
+}

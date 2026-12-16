@@ -1,4 +1,4 @@
-use crate::features::event_invitees::{self, PubInviteeDto, PubInviteResponseDto};
+use crate::features::event_invitees::{self, MyInvitesDto, PubInviteeDto, PubInviteResponseDto};
 use actix_web::{HttpResponse, delete, get, patch, post, web};
 use crate::features::users::SessionUser;
 use crate::features::task_events;
@@ -78,6 +78,17 @@ pub async fn list_invites(session_user: web::ReqData<SessionUser>, path: web::Pa
         view_id,
         task_id
     ).await?;
+
+    Ok(HttpResponse::Ok().json(invites))
+}
+
+
+#[get("/mine")]
+pub async fn list_my_invites(session_user: web::ReqData<SessionUser>, query: web::Query<MyInvitesDto>, state: web::Data<AppState>) -> ApiResponse {
+    let session_user = session_user.into_inner();
+    let range = query.into_inner();
+
+    let invites = event_invitees::list_my_invites(&state, &session_user, &range).await?;
 
     Ok(HttpResponse::Ok().json(invites))
 }
