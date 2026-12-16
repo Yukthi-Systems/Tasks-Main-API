@@ -242,7 +242,7 @@ ON tasks USING GIN (title gin_trgm_ops);
 
 -- Events a user is invited to
 CREATE INDEX idx_event_invites_invitee_email
-ON event_invites (LOWER(invitee_email));
+ON event_invites (invitee_email);
 
 -- Index for unsent task alerts based on alert time
 CREATE INDEX idx_task_alerts_unsent_alert_at
